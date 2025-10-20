@@ -256,12 +256,12 @@ class KeyData:
     # Getting data by train: --------------------------------------------------
 
     def _find_tid(self, tid) -> (Optional[FileAccess], int):
+        """TODO: Implement this function"""
         for fa in self.files:
-            matches = (fa.train_ids == tid).nonzero()[0]
-            if matches.size > 0:
-                return fa, matches[0]
-
-        return None, 0
+            indices = np.where(fa.train_ids == tid)[0]
+            if len(indices) > 0:
+                return fa, indices[0]
+        return None, -1
 
     def train_from_id(self, tid):
         """Get data for the given train ID as a numpy array.
