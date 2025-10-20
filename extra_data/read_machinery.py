@@ -140,7 +140,8 @@ class DataChunk:
 
     @property
     def total_count(self):
-        return int(np.sum(self.counts, dtype=np.uint64))
+        """TODO: Implement this function"""
+        return np.sum(self.counts)
 
     @property
     def dataset(self):
