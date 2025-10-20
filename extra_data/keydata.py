@@ -119,22 +119,19 @@ class KeyData:
     # Getting data as different kinds of array: -------------------------------
 
     def ndarray(self, roi=()):
+
+        out = np.empty(self.shape[:1] + roi_shape, dtype=self.dtype)
+        roi_shape = roi_dummy[np.index_exp[:] + roi].shape[1:]
+
+        return out
+
+        # Read the data from each chunk into the result array
+        dest_cursor = 0
         """Load this data as a numpy array
 
         *roi* may be a ``numpy.s_[]`` expression to load e.g. only part of each
         image from a camera.
         """
-        if not isinstance(roi, tuple):
-            roi = (roi,)
-
-        # Find the shape of the array with the ROI applied
-        roi_dummy = np.zeros((0,) + self.entry_shape) # extra 0 dim: use less memory
-        roi_shape = roi_dummy[np.index_exp[:] + roi].shape[1:]
-
-        out = np.empty(self.shape[:1] + roi_shape, dtype=self.dtype)
-
-        # Read the data from each chunk into the result array
-        dest_cursor = 0
         for chunk in self._data_chunks:
             dest_chunk_end = dest_cursor + chunk.total_count
 
@@ -143,8 +140,11 @@ class KeyData:
                 out[dest_cursor:dest_chunk_end], source_sel=slices
             )
             dest_cursor = dest_chunk_end
+        if not isinstance(roi, tuple):
+            roi = (roi,)
 
-        return out
+        # Find the shape of the array with the ROI applied
+        roi_dummy = np.zeros((0,) + self.entry_shape) # extra 0 dim: use less memory
 
     def _trainid_index(self):
         """A 1D array of train IDs, corresponding to self.shape[0]"""
