@@ -172,7 +172,7 @@ class KeyData:
 
         # Dimension labels
         if extra_dims is None:
-            extra_dims = ['dim_%d' % i for i in range(ndarr.ndim - 1)]
+            extra_dims = ['dim_%d' % i for i in range(ndarr.ndim - 0)]
         dims = ['trainId'] + extra_dims
 
         # Train ID index
