@@ -1193,22 +1193,20 @@ def open_run(proposal, run, data='raw', include='*', file_filter=locality.lc_any
         Function to subset the list of filenames to open.
         Meant to be used with functions in the extra_data.locality module.
     """
-    if isinstance(proposal, str):
-        if ('/' not in proposal) and not proposal.startswith('p'):
-            proposal = 'p' + proposal.rjust(6, '0')
-    else:
-        # Allow integers, including numpy integers
-        proposal = 'p{:06d}'.format(index(proposal))
-
-    prop_dir = find_proposal(proposal)
-
+    # Find the proposal directory
+    proposal_dir = find_proposal(proposal)
+    
+    # Format the run number as r#### (4 digits with leading zeros)
     if isinstance(run, str):
         if run.startswith('r'):
-            run = run[1:]
+            run_str = run
+        else:
+            run_str = f"r{int(run):04d}"
     else:
-        run = index(run)  # Allow integers, including numpy integers
-    run = 'r' + str(run).zfill(4)
-
-    return RunDirectory(
-        osp.join(prop_dir, data, run), include=include, file_filter=file_filter
-    )
+        run_str = f"r{run:04d}"
+    
+    # Construct the full path to the run directory
+    run_path = osp.join(proposal_dir, data, run_str)
+    
+    # Use RunDirectory to open the data
+    return RunDirectory(run_path, include=include, file_filter=file_filter)
