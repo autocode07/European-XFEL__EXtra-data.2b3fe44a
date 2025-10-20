@@ -182,17 +182,35 @@ def union_selections(selections):
     A selection is a dict of {source: set(keys)}, or {source: None}
     to include all keys for a given source.
     """
-    selection_multi = defaultdict(list)
-
-    for seln in selections:
-        for source, keys in seln.items():
-            selection_multi[source].append(keys)
-
-    # Merge selected keys; None -> all keys selected
-    return {
-        source: None if (None in keygroups) else set().union(*keygroups)
-        for (source, keygroups) in selection_multi.items()
-    }
+    result = {}
+    
+    # Collect all sources from all selections
+    all_sources = set()
+    for selection in selections:
+        all_sources.update(selection.keys())
+    
+    # For each source, merge the selections
+    for source in all_sources:
+        merged_keys = set()
+        has_none = False
+        
+        for selection in selections:
+            if source in selection:
+                if selection[source] is None:
+                    # If any selection has None for this source, 
+                    # the result should be None (include all keys)
+                    has_none = True
+                    break
+                else:
+                    # Union the sets of keys
+                    merged_keys.update(selection[source])
+        
+        if has_none:
+            result[source] = None
+        elif merged_keys:
+            result[source] = merged_keys
+    
+    return result
 
 
 class FilenameInfo:
