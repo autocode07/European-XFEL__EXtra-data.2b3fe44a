@@ -160,38 +160,6 @@ class VirtualFileWriter(FileWriter):
 
         super().__init__(path,  data)
 
-    def _assemble_data(self, source, key):
-        """Assemble chunks of data into a virtual layout"""
-        # First, get a list of all non-empty data chunks
-        chunks = [c for c in self.data._find_data_chunks(source, key)
-                  if (c.counts > 0).any()]
-        chunks.sort(key = lambda c: c.train_ids[0])
-        if not chunks:
-            return None, None
-
-        # Create the layout, which will describe what data is where
-        n_total = np.sum([c.counts.sum() for c in chunks])
-        ds0 = chunks[0].dataset
-        layout = h5py.VirtualLayout(shape=(n_total,) + ds0.shape[1:],
-                                    dtype=ds0.dtype)
-
-        # Map each chunk into the relevant part of the layout
-        output_cursor = np.uint64(0)
-        for chunk in chunks:
-            n = chunk.counts.sum()
-            src = h5py.VirtualSource(chunk.dataset)
-            src = src[chunk.slice]
-            layout[output_cursor : output_cursor + n] = src
-            output_cursor += n
-
-        assert output_cursor == n_total
-
-        # Make an array of which train ID each data entry is for:
-        train_ids = np.concatenate([
-            np.repeat(c.train_ids, c.counts.astype(np.intp)) for c in chunks
-        ])
-        return layout, train_ids
-
     def prepare_source(self, source):
         for key in self.data.keys_for_source(source):
             self.add_dataset(source, key)
@@ -213,4 +181,4 @@ class VirtualFileWriter(FileWriter):
         return path
 
     def copy_source(self, source):
-        pass  # Override base class copying data
+        pass

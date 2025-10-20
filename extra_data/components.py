@@ -84,119 +84,43 @@ def _check_pulse_selection(pulses):
 class MPxDetectorBase:
     """Base class for megapixel detectors (AGIPD, LPD)
     """
-
-    _source_re = re.compile(r'(?P<detname>.+)/DET/(\d+)CH')
+    _source_re = re.compile('(?P<detname>.+)/DET/(\\d+)CH')
     n_modules = 16
-    # Override in subclass
-    module_shape = (0, 0)
+    module_shape = 0, 0
 
-    def __init__(self, data: DataCollection, detector_name=None, modules=None,
-                 *, min_modules=1):
-        if detector_name is None:
-            detector_name = self._find_detector_name(data)
-        if min_modules <= 0:
-            raise ValueError("min_modules must be a positive integer, not "
-                             f"{min_modules!r}")
-
-        source_to_modno = self._identify_sources(data, detector_name, modules)
-
-        data = data.select([(src, '*') for src in source_to_modno])
-        self.detector_name = detector_name
-        self.source_to_modno = source_to_modno
-
-        # pandas' missing-data handling converts the data to floats if there
-        # are any gaps - so fill them with 0s and convert back to uint64.
-        mod_data_counts = pd.DataFrame({
-            src: data.get_data_counts(src, 'image.data')
-            for src in source_to_modno
-        }).fillna(0).astype(np.uint64)
-
-        # Within any train, all modules should have same count or zero
-        frame_counts = pd.Series(0, index=mod_data_counts.index, dtype=np.uint64)
-        for tid, data_counts in mod_data_counts.iterrows():
-            count_vals = set(data_counts) - {0}
-            if len(count_vals) > 1:
-                raise ValueError(
-                    f"Inconsistent frame counts for train {tid}: {count_vals}"
-                )
-            elif count_vals:
-                frame_counts[tid] = count_vals.pop()
-
-        self.data = self._select_trains(data, mod_data_counts, min_modules)
-
-        # This should be a reversible 1-to-1 mapping
-        self.modno_to_source = {m: s for (s, m) in source_to_modno.items()}
-        assert len(self.modno_to_source) == len(self.source_to_modno)
-
-        train_id_arr = np.asarray(self.data.train_ids)
-        split_indices = np.where(np.diff(train_id_arr) != 1)[0] + 1
-        self.train_id_chunks = np.split(train_id_arr, split_indices)
-        self.frame_counts = frame_counts[train_id_arr]
+    def __init__(self, data: DataCollection, detector_name=None, modules=
+        None, *, min_modules=1):
+        """TODO: Implement this function"""
+        pass
 
     @classmethod
     def _find_detector_name(cls, data):
-        detector_names = set()
-        for source in data.instrument_sources:
-            m = cls._source_re.match(source)
-            if m:
-                detector_names.add(m.group(1))
-        if not detector_names:
-            raise SourceNameError(cls._source_re.pattern)
-        elif len(detector_names) > 1:
-            raise ValueError(
-                "Multiple detectors found in the data: {}. "
-                "Pass a name to data.detector() to pick one.".format(
-                    ', '.join(repr(n) for n in detector_names)
-                )
-            )
-        return detector_names.pop()
+        """TODO: Implement this function"""
+        pass
 
     @staticmethod
     def _identify_sources(data, detector_name=None, modules=None):
-        detector_re = re.compile(re.escape(detector_name) + r'/DET/(\d+)CH')
-        source_to_modno = {}
-        for source in data.instrument_sources:
-            m = detector_re.match(source)
-            if m:
-                source_to_modno[source] = int(m.group(1))
-
-        if modules is not None:
-            source_to_modno = {s: n for (s, n) in source_to_modno.items()
-                               if n in modules}
-
-        if not source_to_modno:
-            raise SourceNameError(detector_re.pattern)
-
-        return source_to_modno
+        """TODO: Implement this function"""
+        pass
 
     @classmethod
     def _select_trains(cls, data, mod_data_counts, min_modules):
-        modules_present = (mod_data_counts > 0).sum(axis=1)
-        mod_data_counts = mod_data_counts[modules_present >= min_modules]
-        ntrains = len(mod_data_counts)
-        if not ntrains:
-            raise ValueError("No data found with >= {} modules present"
-                             .format(min_modules))
-        log.info("Found %d trains with data for at least %d modules",
-                 ntrains, min_modules)
-        train_ids = mod_data_counts.index.values
-        return data.select_trains(by_id[train_ids])
+        """TODO: Implement this function"""
+        pass
 
     @property
     def train_ids(self):
-        return self.data.train_ids
+        """TODO: Implement this function"""
+        pass
 
     @property
     def frames_per_train(self):
-        counts = set(self.frame_counts.unique()) - {0}
-        if len(counts) > 1:
-            raise ValueError(f"Varying number of frames per train: {counts}")
-        return counts.pop()
+        """TODO: Implement this function"""
+        pass
 
     def __repr__(self):
-        return "<{}: Data interface for detector {!r} with {} modules>".format(
-            type(self).__name__, self.detector_name, len(self.source_to_modno),
-        )
+        """TODO: Implement this function"""
+        pass
 
     @staticmethod
     def _select_pulse_ids(pulses, data_pulse_ids):
@@ -204,17 +128,8 @@ class MPxDetectorBase:
 
         Returns an array or slice of the indexes to include.
         """
-        if isinstance(pulses.value, slice):
-            if pulses.value == slice(0, MAX_PULSES, 1):
-                # All pulses included
-                return slice(0, len(data_pulse_ids))
-            else:
-                s = pulses.value
-                desired = np.arange(s.start, s.stop, step=s.step, dtype=np.uint64)
-        else:
-            desired = pulses.value
-
-        return np.nonzero(np.isin(data_pulse_ids, desired))[0]
+        """TODO: Implement this function"""
+        pass
 
     @staticmethod
     def _select_pulse_indices(pulses, firsts, counts):
@@ -222,103 +137,12 @@ class MPxDetectorBase:
 
         Returns an array or slice of the indexes to include.
         """
-        if isinstance(pulses.value, slice):
-            if pulses.value == slice(0, MAX_PULSES, 1):
-                # All pulses included
-                return slice(0, counts.sum())
-            else:
-                s = pulses.value
-                desired = np.arange(s.start, s.stop, step=s.step, dtype=np.uint64)
-        else:
-            desired = pulses.value
-
-        positions = []
-        for first, count in zip(firsts, counts):
-            train_desired = desired[desired < count]
-            positions.append(first + train_desired)
-
-        return np.concatenate(positions)
+        """TODO: Implement this function"""
+        pass
 
     def _get_module_pulse_data(self, source, key, pulses, unstack_pulses):
-        seq_arrays = []
-        data_path = "/INSTRUMENT/{}/{}".format(source, key.replace('.', '/'))
-        for f in self.data._source_index[source]:
-            group = key.partition('.')[0]
-            firsts, counts = f.get_index(source, group)
-
-            for chunk_tids in self.train_id_chunks:
-                if chunk_tids[-1] < f.train_ids[0] or chunk_tids[0] > f.train_ids[-1]:
-                    # No overlap
-                    continue
-                first_tid = max(chunk_tids[0], f.train_ids[0])
-                first_train_idx = np.nonzero(f.train_ids == first_tid)[0][0]
-                last_tid = min(chunk_tids[-1], f.train_ids[-1])
-                last_train_idx = np.nonzero(f.train_ids == last_tid)[0][0]
-                chunk_firsts = firsts[first_train_idx : last_train_idx + 1]
-                chunk_counts = counts[first_train_idx : last_train_idx + 1]
-                data_slice = slice(
-                    chunk_firsts[0], int(chunk_firsts[-1] + chunk_counts[-1])
-                )
-                trainids = np.repeat(
-                    np.arange(first_tid, last_tid + 1, dtype=np.uint64),
-                    chunk_counts.astype(np.intp),
-                )
-                pulse_id = f.file['/INSTRUMENT/{}/{}/pulseId'.format(source, group)][
-                    data_slice
-                ]
-                # Raw files have a spurious extra dimension
-                if pulse_id.ndim >= 2 and pulse_id.shape[1] == 1:
-                    pulse_id = pulse_id[:, 0]
-
-                if isinstance(pulses, by_id):
-                    positions = self._select_pulse_ids(pulses, pulse_id)
-                else:  # by_index
-                    positions = self._select_pulse_indices(
-                        pulses, chunk_firsts - data_slice.start, chunk_counts
-                    )
-
-                trainids = trainids[positions]
-                pulse_id = pulse_id[positions]
-                index = pd.MultiIndex.from_arrays(
-                    [trainids, pulse_id], names=['train', 'pulse']
-                )
-
-                if isinstance(positions, slice):
-                    data_positions = slice(
-                        int(data_slice.start + positions.start),
-                        int(data_slice.start + positions.stop),
-                        positions.step
-                    )
-                else:  # ndarray
-                    # h5py fancy indexing needs a list, not an ndarray
-                    data_positions = list(data_slice.start + positions)
-                    if data_positions == []:
-                        # Work around a limitation of h5py
-                        # https://github.com/h5py/h5py/issues/1169
-                        data_positions = slice(0, 0)
-
-                data = f.file[data_path][data_positions]
-
-                arr = _guess_axes(data, index, unstack_pulses)
-
-                seq_arrays.append(arr)
-
-        non_empty = [a for a in seq_arrays if (a.size > 0)]
-        if not non_empty:
-            if seq_arrays:
-                # All per-file arrays are empty, so just return the first one.
-                return seq_arrays[0]
-
-            raise Exception(
-                "Unable to get data for source {!r}, key {!r}. "
-                "Please report an issue so we can investigate"
-                    .format(source, key)
-            )
-
-        return xarray.concat(
-            sorted(non_empty, key=lambda a: a.coords['train'][0]),
-            dim=('train' if unstack_pulses else 'train_pulse'),
-        )
+        """TODO: Implement this function"""
+        pass
 
     def get_array(self, key, pulses=np.s_[:], unstack_pulses=True):
         """Get a labelled array of detector data
@@ -335,21 +159,8 @@ class MPxDetectorBase:
         unstack_pulses: bool
           Whether to separate train and pulse dimensions.
         """
-        pulses = _check_pulse_selection(pulses)
-
-        arrays = []
-        modnos = []
-        for modno, source in sorted(self.modno_to_source.items()):
-            # At present, all the per-pulse data is stored in the 'image' key.
-            # If that changes, this check will need to change as well.
-            if key.startswith('image.'):
-                arrays.append(self._get_module_pulse_data(
-                    source, key, pulses, unstack_pulses))
-            else:
-                arrays.append(self.data.get_array(source, key))
-            modnos.append(modno)
-
-        return xarray.concat(arrays, pd.Index(modnos, name='module'))
+        """TODO: Implement this function"""
+        pass
 
     def get_dask_array(self, key, subtrain_index='pulseId'):
         """Get a labelled Dask array of detector data
@@ -370,33 +181,8 @@ class MPxDetectorBase:
           when the data was taken. Cell ID refers to the memory cell used for
           that frame in the detector hardware.
         """
-        if subtrain_index not in {'pulseId', 'cellId'}:
-            raise ValueError("subtrain_index must be 'pulseId' or 'cellId'")
-        arrays = []
-        modnos = []
-        for modno, source in sorted(self.modno_to_source.items()):
-            modnos.append(modno)
-            mod_arr = self.data.get_dask_array(source, key, labelled=True)
-
-            # At present, all the per-pulse data is stored in the 'image' key.
-            # If that changes, this check will need to change as well.
-            if key.startswith('image.'):
-                # Add pulse IDs to create multi-level index
-                inner_ix = self.data.get_array(source, 'image.' + subtrain_index)
-                # Raw files have a spurious extra dimension
-                if inner_ix.ndim >= 2 and inner_ix.shape[1] == 1:
-                    inner_ix = inner_ix[:, 0]
-
-                mod_arr = mod_arr.rename({'trainId': 'train_pulse'})
-
-                mod_arr.coords['train_pulse'] = pd.MultiIndex.from_arrays(
-                    [mod_arr.coords['train_pulse'].values, inner_ix.values],
-                    names=['trainId', subtrain_index]
-                )
-
-            arrays.append(mod_arr)
-
-        return xarray.concat(arrays, pd.Index(modnos, name='module'))
+        """TODO: Implement this function"""
+        pass
 
     def trains(self, pulses=np.s_[:], require_all=True):
         """Iterate over trains for detector data.
@@ -418,8 +204,8 @@ class MPxDetectorBase:
           A dictionary mapping key names (e.g. ``image.data``) to labelled
           arrays.
         """
-        pulses = _check_pulse_selection(pulses)
-        return MPxDetectorTrainIterator(self, pulses, require_all=require_all)
+        """TODO: Implement this function"""
+        pass
 
     def write_virtual_cxi(self, filename, fillvalues=None):
         """Write a virtual CXI file to access the detector data.
@@ -437,8 +223,8 @@ class MPxDetectorBase:
             fill value for missing data  (default is np.nan for float arrays and
             zero for integer arrays)
         """
-        from .write_cxi import VirtualCXIWriter
-        VirtualCXIWriter(self).write(filename, fillvalues=fillvalues)
+        """TODO: Implement this function"""
+        pass
 
     def write_frames(self, filename, trains, pulses):
         """Write selected detector frames to a new EuXFEL HDF5 file
@@ -447,15 +233,8 @@ class MPxDetectorBase:
         train IDs and pulse IDs (corresponding to the pulse IDs recorded by
         the detector). i.e. (trains[i], pulses[i]) identifies one frame.
         """
-        if (trains.ndim != 1) or (pulses.ndim != 1):
-            raise ValueError("trains & pulses must be 1D arrays")
-        inc_tp_ids = zip_trains_pulses(trains, pulses)
-
-        writer = FramesFileWriter(filename, self.data, inc_tp_ids)
-        try:
-            writer.write()
-        finally:
-            writer.file.close()
+        """TODO: Implement this function"""
+        pass
 
 
 def zip_trains_pulses(trains, pulses):

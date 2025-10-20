@@ -1072,34 +1072,8 @@ class TrainIterator:
         return None, None, None
 
     def _assemble_data(self, tid):
-        res = {}
-        for source in self.data.control_sources:
-            source_data = res[source] = {
-                'metadata': {'source': source, 'timestamp.tid': tid}
-            }
-            for key in self.data.keys_for_source(source):
-                _, pos, ds = self._find_data(source, key, tid)
-                if ds is None:
-                    continue
-                source_data[key] = ds[pos]
-
-        for source in self.data.instrument_sources:
-            source_data = res[source] = {
-                'metadata': {'source': source, 'timestamp.tid': tid}
-            }
-            for key in self.data.keys_for_source(source):
-                file, pos, ds = self._find_data(source, key, tid)
-                if ds is None:
-                    continue
-                group = key.partition('.')[0]
-                firsts, counts = file.get_index(source, group)
-                first, count = firsts[pos], counts[pos]
-                if count == 1:
-                    source_data[key] = ds[first]
-                elif count > 0:
-                    source_data[key] = ds[first : first + count]
-
-        return res
+        """TODO: Implement this function"""
+        pass
 
     def __iter__(self):
         for tid in self.data.train_ids:
