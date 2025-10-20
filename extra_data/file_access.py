@@ -249,7 +249,6 @@ class FileAccess:
             status = ix_group['status'][:ntrains]
             counts = np.uint64((ix_group['last'][:ntrains] - firsts + 1) * status)
         return firsts, counts
-
     def get_keys(self, source):
         """Get keys for a given source name
 
@@ -267,14 +266,13 @@ class FileAccess:
         else:
             raise SourceNameError(source)
 
-        res = set()
-
         def add_key(key, value):
             if isinstance(value, h5py.Dataset):
                 res.add(key.replace('/', '.'))
 
         self.file[group].visititems(add_key)
         self._keys_cache[source] = res
+        return res
         return res
 
     def has_source_key(self, source, key):
