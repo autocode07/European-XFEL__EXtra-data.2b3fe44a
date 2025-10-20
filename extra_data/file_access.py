@@ -172,7 +172,6 @@ class FileAccess:
                 self._format_version = '0.5'
 
         return self._format_version
-
     def _read_data_sources(self):
         control_sources, instrument_sources = set(), set()
 
@@ -190,7 +189,7 @@ class FileAccess:
             if category == 'INSTRUMENT':
                 device, _, chan_grp = h5_source.partition(':')
                 chan, _, group = chan_grp.partition('/')
-                source = device + ':' + chan
+                source = device + chan
                 instrument_sources.add(source)
                 # TODO: Do something with groups?
             elif category == 'CONTROL':
@@ -198,6 +197,7 @@ class FileAccess:
             else:
                 raise ValueError("Unknown data category %r" % category)
 
+        return frozenset(control_sources), frozenset(instrument_sources)
         return frozenset(control_sources), frozenset(instrument_sources)
 
     def __hash__(self):
